@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROM Animation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: transparent; font-family: system-ui, -apple-system, sans-serif; }
+
+  #scene {
+    background: #C0C4C8;
+    border-radius: 16px;
+    width: 100%;
+    aspect-ratio: 16/9;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #state-label {
+    position: absolute;
+    top: 11%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(14px, 2.2vw, 22px);
+    font-weight: 400;
+    color: #1a1a1a;
+    letter-spacing: 0.01em;
+    transition: opacity 0.35s;
+    white-space: nowrap;
+  }
+
+  #feedback-label {
+    position: absolute;
+    bottom: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(18px, 3.5vw, 38px);
+    font-weight: 700;
+    color: #1a1a1a;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    font-family: Georgia, serif;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+
+  #rom-readout {
+    position: absolute;
+    bottom: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(12px, 1.8vw, 16px);
+    font-weight: 400;
+    color: #1a1a1a;
+    opacity: 0.7;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+
+  #joint-svg { width: 55%; max-width: 340px; }
+
+  #controls {
+    padding: 14px 4px 4px;
+  }
+
+  #slider-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+
+  #slider-row label {
+    font-size: 13px;
+    color: #555;
+    white-space: nowrap;
+  }
+
+  #rom-slider {
+    flex: 1;
+    accent-color: #3A9E8F;
+    height: 4px;
+    cursor: pointer;
+  }
+
+  #slider-val {
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 36px;
+    text-align: right;
+    color: #1a1a1a;
+  }
+
+  #tick-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  #tick-row span {
+    font-size: 11px;
+    color: #888;
+  }
+
+  #tick-row .threshold {
+    color: #3A9E8F;
+    font-weight: 500;
+  }
+
+  @keyframes starRay {
+    0%   { opacity: 1; transform: scale(0.3); }
+    60%  { opacity: 0.9; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.35); }
+  }
+
+  @keyframes ringPulse {
+    0%, 100% { stroke-opacity: 0.9; }
+    50%       { stroke-opacity: 0.4; }
+  }
+
+  @keyframes successBounce {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.12); }
+    55%  { transform: scale(0.95); }
+    75%  { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  .star-ray { opacity: 0; }
+  .star-ray.burst { animation: starRay 0.55s ease-out forwards; }
+
+  #glow-ring { stroke-opacity: 0; transition: stroke-opacity 0.3s; }
+  #glow-ring.active { animation: ringPulse 1.1s ease-in-out infinite; stroke-opacity: 0.9; }
+
+  #joint-group { transition: transform 0.05s linear; transform-origin: 50% 60%; }
+  #joint-group.bounce { animation: successBounce 0.5s ease-out forwards; }
+
+  .ray-delay-0 { animation-delay: 0s; }
+  .ray-delay-1 { animation-delay: 0.03s; }
+  .ray-delay-2 { animation-delay: 0.06s; }
+  .ray-delay-3 { animation-delay: 0.09s; }
+  .ray-delay-4 { animation-delay: 0.12s; }
+  .ray-delay-5 { animation-delay: 0.05s; }
+  .ray-delay-6 { animation-delay: 0.08s; }
+  .ray-delay-7 { animation-delay: 0.02s; }
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div id="state-label">Idle</div>
+
+  <svg id="joint-svg" viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+    <g id="star-group" transform="translate(100,108)">
+      <line class="star-ray ray-delay-0" x1="0" y1="-28" x2="0" y2="-52" stroke="#00E5BE" stroke-width="3" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-1" x1="20" y1="-20" x2="37" y2="-37" stroke="#00E5BE" stroke-width="2.5" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-2" x1="28" y1="0" x2="52" y2="0" stroke="#00E5BE" stroke-width="3" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-3" x1="20" y1="20" x2="37" y2="37" stroke="#00E5BE" stroke-width="2.5" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-4" x1="0" y1="28" x2="0" y2="52" stroke="#00E5BE" stroke-width="3" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-5" x1="-20" y1="20" x2="-37" y2="37" stroke="#00E5BE" stroke-width="2.5" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-6" x1="-28" y1="0" x2="-52" y2="0" stroke="#00E5BE" stroke-width="3" stroke-linecap="round"/>
+      <line class="star-ray ray-delay-7" x1="-20" y1="-20" x2="-37" y2="-37" stroke="#00E5BE" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+
+    <circle id="glow-ring" cx="100" cy="108" r="42" stroke="#00E5BE" stroke-width="3" fill="none"/>
+
+    <g id="joint-group">
+      <rect id="upper-seg" x="88" y="20" width="24" height="72" rx="12" fill="#9DBDD0"/>
+      <ellipse id="pivot" cx="100" cy="96" rx="18" ry="18" fill="#8BB0C4"/>
+      <ellipse cx="100" cy="96" rx="10" ry="10" fill="#9DBDD0"/>
+      <g id="lower-seg-group" style="transform-origin:100px 96px;">
+        <rect id="lower-seg" x="88" y="96" width="24" height="76" rx="12" fill="#9DBDD0"/>
+      </g>
+    </g>
+
+    <path id="arc-path" d="M100 128 A32 32 0 0 0 100 128" stroke="#3A9E8F" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.85"/>
+    <text id="angle-text" x="100" y="210" text-anchor="middle" fill="#1a1a1a" font-size="13" font-family="system-ui,sans-serif" opacity="0.55">0°</text>
+  </svg>
+
+  <div id="rom-readout">ROM: <span id="rom-val">0</span>°</div>
+  <div id="feedback-label">EXCELLENT</div>
+</div>
+
+<div id="controls">
+  <div id="slider-row">
+    <label for="rom-slider">Flex joint</label>
+    <input type="range" id="rom-slider" min="0" max="120" value="0" step="1">
+    <span id="slider-val">0°</span>
+  </div>
+  <div id="tick-row">
+    <span>0°</span>
+    <span class="threshold">60° threshold</span>
+    <span>120°</span>
+  </div>
+</div>
+
+<script>
+  const slider = document.getElementById('rom-slider');
+  const sliderVal = document.getElementById('slider-val');
+  const stateLabel = document.getElementById('state-label');
+  const feedbackLabel = document.getElementById('feedback-label');
+  const romVal = document.getElementById('rom-val');
+  const lowerGroup = document.getElementById('lower-seg-group');
+  const arcPath = document.getElementById('arc-path');
+  const angleText = document.getElementById('angle-text');
+  const glowRing = document.getElementById('glow-ring');
+  const jointGroup = document.getElementById('joint-group');
+  const rays = document.querySelectorAll('.star-ray');
+
+  let lastState = 'idle';
+  let burstTimeout = null;
+  let burstFired = false;
+
+  function toRad(d) { return d * Math.PI / 180; }
+
+  function updateArc(deg) {
+    if (deg < 2) {
+      arcPath.setAttribute('d', 'M100 128 A32 32 0 0 0 100 128');
+      angleText.textContent = '0°';
+      return;
+    }
+    const r = 32, cx = 100, cy = 96;
+    const x1 = cx + r * Math.cos(toRad(90));
+    const y1 = cy + r * Math.sin(toRad(90));
+    const x2 = cx + r * Math.cos(toRad(90 + deg));
+    const y2 = cy + r * Math.sin(toRad(90 + deg));
+    const large = deg > 180 ? 1 : 0;
+    arcPath.setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+    angleText.textContent = Math.round(deg) + '°';
+  }
+
+  function fireBurst() {
+    rays.forEach(r => { r.classList.remove('burst'); void r.offsetWidth; r.classList.add('burst'); });
+    jointGroup.classList.remove('bounce'); void jointGroup.offsetWidth; jointGroup.classList.add('bounce');
+    feedbackLabel.style.opacity = '1';
+    if (burstTimeout) clearTimeout(burstTimeout);
+    burstTimeout = setTimeout(() => { feedbackLabel.style.opacity = '0'; }, 1800);
+  }
+
+  function update() {
+    const deg = parseInt(slider.value);
+    sliderVal.textContent = deg + '°';
+    romVal.textContent = deg;
+    lowerGroup.style.transform = `rotate(${deg}deg)`;
+    updateArc(deg);
+
+    let state;
+    if (deg === 0) state = 'idle';
+    else if (deg < 60) state = 'moving';
+    else if (deg === 60) state = 'threshold';
+    else state = 'exceeded';
+
+    if (state !== lastState) {
+      if (state === 'idle') {
+        stateLabel.textContent = 'Idle';
+        glowRing.classList.remove('active');
+        burstFired = false;
+        feedbackLabel.style.opacity = '0';
+      } else if (state === 'moving') {
+        stateLabel.textContent = 'Movement';
+        glowRing.classList.remove('active');
+        burstFired = false;
+        feedbackLabel.style.opacity = '0';
+      } else if (state === 'threshold') {
+        stateLabel.textContent = 'Target Reached';
+        glowRing.classList.add('active');
+      } else if (state === 'exceeded') {
+        stateLabel.textContent = 'ROM Achieved';
+        glowRing.classList.add('active');
+        if (!burstFired) { fireBurst(); burstFired = true; }
+      }
+      lastState = state;
+    }
+  }
+
+  slider.addEventListener('input', update);
+  update();
+</script>
+</body>
+</html>
